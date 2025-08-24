@@ -1,10 +1,14 @@
 import axios from 'axios';
 
-const API = axios.create({ baseURL: 'http://localhost:5000' });
+const API = axios.create({ baseURL: process.env.REACT_APP_API_URL || 'http://localhost:5000' });
 
 API.interceptors.request.use((req) => {
-  if (localStorage.getItem('profile')) {
-    req.headers.Authorization = `Bearer ${JSON.parse(localStorage.getItem('profile')).token}`;
+  if (typeof window !== 'undefined' && localStorage.getItem('profile')) {
+    try {
+      req.headers.Authorization = `Bearer ${JSON.parse(localStorage.getItem('profile')).token}`;
+    } catch (error) {
+      console.error('Error parsing profile from localStorage:', error);
+    }
   }
 
   return req;

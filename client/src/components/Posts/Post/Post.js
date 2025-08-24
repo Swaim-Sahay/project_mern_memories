@@ -13,15 +13,34 @@ import useStyles from './styles';
 const Post = ({ post, setCurrentId }) => {
   const dispatch = useDispatch();
   const classes = useStyles();
-  const user = JSON.parse(localStorage.getItem('profile'));
+  
+  // Safe localStorage access
+  const getUser = () => {
+    try {
+      if (typeof window !== 'undefined' && localStorage.getItem('profile')) {
+        return JSON.parse(localStorage.getItem('profile'));
+      }
+    } catch (error) {
+      console.error('Error parsing user profile:', error);
+    }
+    return null;
+  };
+  
+  const user = getUser();
+
+  // Handle undefined post or post properties
+  if (!post) return null;
+
+  const postLikes = post.likes || [];
+  const postTags = post.tags || [];
 
   const Likes = () => {
-    if (post.likes.length > 0) {
-      return post.likes.find((like) => like === (user?.result?.googleId || user?.result?._id))
+    if (postLikes.length > 0) {
+      return postLikes.find((like) => like === (user?.result?.googleId || user?.result?._id))
         ? (
-          <><ThumbUpAltIcon fontSize="small" />&nbsp;{post.likes.length > 2 ? `You and ${post.likes.length - 1} others` : `${post.likes.length} like${post.likes.length > 1 ? 's' : ''}` }</>
+          <><ThumbUpAltIcon fontSize="small" />&nbsp;{postLikes.length > 2 ? `You and ${postLikes.length - 1} others` : `${postLikes.length} like${postLikes.length > 1 ? 's' : ''}` }</>
         ) : (
-          <><ThumbUpAltOutlined fontSize="small" />&nbsp;{post.likes.length} {post.likes.length === 1 ? 'Like' : 'Likes'}</>
+          <><ThumbUpAltOutlined fontSize="small" />&nbsp;{postLikes.length} {postLikes.length === 1 ? 'Like' : 'Likes'}</>
         );
     }
 
@@ -30,22 +49,34 @@ const Post = ({ post, setCurrentId }) => {
 
   return (
     <Card className={classes.card}>
-      <CardMedia className={classes.media} image={post.selectedFile || 'https://user-images.githubusercontent.com/194400/49531010-48dad180-f8b1-11e8-8d89-1e61320e1d82.png'} title={post.title} />
+      <CardMedia 
+        className={classes.media} 
+        image={post.selectedFile || 'https://user-images.githubusercontent.com/194400/49531010-48dad180-f8b1-11e8-8d89-1e61320e1d82.png'} 
+        title={post.title || 'Memory'} 
+      />
       <div className={classes.overlay}>
-        <Typography variant="h6">{post.name}</Typography>
-        <Typography variant="body2">{moment(post.createdAt).fromNow()}</Typography>
+        <Typography variant="h6">{post.name || post.creator || 'Anonymous'}</Typography>
+        <Typography variant="body2">{post.createdAt ? moment(post.createdAt).fromNow() : 'Some time ago'}</Typography>
       </div>
       {(user?.result?.googleId === post?.creator || user?.result?._id === post?.creator) && (
         <div className={classes.overlay2}>
-          <Button style={{ color: 'white' }} size="small" onClick={() => setCurrentId(post._id)}><MoreHorizIcon fontSize="default" /></Button>
+          <Button style={{ color: 'white' }} size="small" onClick={() => setCurrentId(post._id)}>
+            <MoreHorizIcon fontSize="default" />
+          </Button>
         </div>
       )}
       <div className={classes.details}>
-        <Typography variant="body2" color="textSecondary" component="h2">{post.tags.map((tag) => `#${tag} `)}</Typography>
+        <Typography variant="body2" color="textSecondary" component="h2">
+          {postTags.length > 0 ? postTags.map((tag) => `#${tag} `) : ''}
+        </Typography>
       </div>
-      <Typography className={classes.title} gutterBottom variant="h5" component="h2">{post.title}</Typography>
+      <Typography className={classes.title} gutterBottom variant="h5" component="h2">
+        {post.title || 'Untitled'}
+      </Typography>
       <CardContent>
-        <Typography variant="body2" color="textSecondary" component="p">{post.message}</Typography>
+        <Typography variant="body2" color="textSecondary" component="p">
+          {post.message || 'No message'}
+        </Typography>
       </CardContent>
       <CardActions className={classes.cardActions}>
         <Button size="small" color="primary" disabled={!user?.result} onClick={() => dispatch(likePost(post._id))}>
